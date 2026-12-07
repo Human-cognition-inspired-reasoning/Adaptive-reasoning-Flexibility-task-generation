@@ -32,7 +32,7 @@ import prompt as P                                    # noqa: E402
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 N = int(args[0]) if args else 10
 SEED = int(args[1]) if len(args) > 1 else 1117
-T, K = 10, 2
+T, K = 10, 3
 RUNS = ["20261113_172409"]                            # GPT-6.1 Sol V001~V100
 RULES = ("count", "near", "colors")
 
