@@ -26,19 +26,19 @@ sys.path.insert(0, str(Path(__file__).parent))
 import engine as E                                    # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-EPS = {e["id"]: e for f in sorted((ROOT / "archive/episodes").glob("*.json")) + [ROOT / "episodes/episodes.json"]
-       for e in json.loads(f.read_text())}                       # archive: 지나온 Z · X · N 문제
+EPS = {e["id"]: e for f in sorted((ROOT / "archive/episodes").glob("*.json")) + sorted((ROOT / "episodes").glob("*.json"))
+       for e in json.loads(f.read_text())}                       # archive: 지나온 문제, episodes: 지금 문제
 
 
 @lru_cache(maxsize=None)
-def runs_ok(L, lo, hi, n):
-    """길이 L 클릭 순서(n 개 타일에서 고르게) 가운데 이어 누른 묶음이 모두 [lo, hi] 안인 몫."""
+def runs_ok(L, lo, hi, n, skip=()):
+    """길이 L 클릭 순서(n 개 타일에서 고르게) 가운데 이어 누른 묶음이 모두 [lo, hi] 안이고 skip 이 아닌 몫."""
     hi = hi if hi is not None else L
     # f[m] = 길이 m 을 묶음들로 채우는 경우의 수(첫 묶음은 n 가지, 다음 묶음부터 n-1 가지 타일)
     f = [0] * (L + 1)
     f[0] = 1
     for m in range(1, L + 1):
-        f[m] = sum(f[m - r] * (n if m == r else n - 1) for r in range(lo, min(hi, m) + 1))
+        f[m] = sum(f[m - r] * (n if m == r else n - 1) for r in range(lo, min(hi, m) + 1) if r not in skip)
     return f[L] / n ** L
 
 
@@ -46,7 +46,7 @@ def chance(board, clicks, old_rule):
     if not clicks:
         return 0.0
     n = sum(t["kind"] == E.PIPE for t in board["tiles"])
-    return runs_ok(len(clicks), old_rule["lo"], old_rule.get("hi"), n)
+    return runs_ok(len(clicks), old_rule["lo"], old_rule.get("hi"), n, tuple(old_rule.get("skip", ())))
 
 
 def ci(v, B=2000, seed=0):

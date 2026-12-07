@@ -8,9 +8,9 @@ v2 `물길-세축`(W 문제)에서 출발했다. 판정 · 글 · 띠(1 · 2 · 
 왜   v2 는 한 라운드 안에서 판이 같아, 맞힌 순서를 그대로 다시 내면 k = 2 를 채웠다(바깥 피드백: 'k 가 의미 없다').
 어떻게
      라운드마다 판 구성(샘 · 꽃 · 돌 · 파이프 모양)을 판 묶음에서 새로 뽑는 것은 v2 와 같다. 라운드 안에서는 구성을 두고
-     **파이프의 처음 방향만 제출마다 새로 섞는다**. 판 BOARDS = 10 장을 만들어 제출 j 번째에 판 j 를 보여 준다.
+     **파이프의 처음 방향만 제출마다 새로 섞는다**. 판 BOARDS 장(v1.2 는 15, v1.1 은 10)을 만들어 제출 j 번째에 판 j 를 보여 준다.
      목표를 만드는 마지막 방향은 라운드 동안 같아 틀린 타일 번호가 늘 같은 구성을 가리키지만, 처음 방향이 달라
-     타일마다 돌릴 횟수는 매번 다시 세야 한다. 한 문제의 판 50 장은 서로 다르다.
+     타일마다 돌릴 횟수는 매번 다시 세야 한다. 한 문제의 판(5 라운드 × BOARDS 장)은 서로 다르다.
 지나온 것
      Z(T = 10)와 X(T = 20)는 제출마다 서로 무관한 새 판을 깔았다. GPT 30 문제에서 둘 다 완주 0/30, 1 라운드 통과
      14 · 15/30, band 84.2 · 75.1% 였고, 2 라운드 제출의 86% 가 1 라운드처럼 꽃 셋을 모두 이었다(지금 목표 4%).
@@ -26,8 +26,11 @@ v2 `물길-세축`(W 문제)에서 출발했다. 판정 · 글 · 띠(1 · 2 · 
      피드백에 바로 버린다. 판이 같은 v2 에서도 이 라운드는 12% 였다(1번씩 34%, 3번 이상 50%). 배웠는지와 상관없는
      GPT 의 성질이라 보고 Q 로 되돌렸다(사용자: "Q로 100문제를 채워볼게", 2026-11-18). 1 라운드 규칙만 1번씩 · 3번 이상에서
      고르는 안은 2번씩 전환을 덜 재서 숫자를 올리는 쪽이라 쓰지 않았다(사용자: "1라운드 규칙만 바꾸는건 좀 불공평한거같은데").
-     지금 문제는 Q001~Q300(씨앗 20261117).
-     Z · X · N 문제와 런은 archive/ 에 있다.
+     v1.1(Q001~Q300)은 1 라운드 목표가 늘 꽃 셋 모두라 1 라운드에서 목표를 찾을 일이 없었다. 그래서 1 라운드 목표도
+     다른 라운드처럼 무작위로 뽑는다. 꽃 셋이면 목표 조합이 1 라운드 7 가지, 그 뒤 6 가지라 T = 10 안에 목표를 찾는 데
+     제출을 많이 썼다. 판마다 꽃을 둘로 줄여(꽃 색은 세 색 가운데 판 구성마다 둘을 무작위로) 조합을 1 라운드 3 가지,
+     그 뒤 2 가지로 줄이고, 라운드당 판을 15 장으로 늘려 T = 15 로 돌린다(v1.2). k = 3.
+     지금 문제는 L001~L300(씨앗 20261117).
 
 보장: 판마다. b 지금 띠, g 지금 목표, pb · pg 직전 라운드의 것.
   모든 판
@@ -36,7 +39,7 @@ v2 `물길-세축`(W 문제)에서 출발했다. 판정 · 글 · 띠(1 · 2 · 
     · **직전 판의 정답은 이 판에서 모두 틀린다**: 정답은 타일마다 돌린 횟수(4 로 나눈 나머지)로 정해지므로, 두 판에서
       g 를 만드는 회전 배치(9 칸의 0~3)가 하나도 겹치지 않게 한다. 라운드가 바뀌면 띠가 서로소라 저절로 틀린다.
   1 라운드 판
-    · g 는 모든 꽃.
+    · g 는 그 구성에서 만들 수 있는 꽃 색 조합 가운데 무작위(다른 라운드와 같고, 직전 목표를 빼는 것만 없다).
   전환 라운드 판 (v2 보장을 판마다)
     · b != pb, g != pg. g 를 pb 로도 풀 수 있다(P). pg 가 이 판에서 가능하다.
     · **이 판에서 pg 를 자연스럽게 푼 답이 pb 를 지킨다**: 가장 적게 돌리는 배치를 타일마다 필요한 횟수만큼 이어 누른 답.
@@ -87,9 +90,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import engine as E                                    # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SIZE, ROUNDS, FLOWERS, BOARDS = 3, 5, 3, 10
-PREFIX = "Q"                                          # 문제 번호 Q001~ (v2 는 W, 지나온 것 Z · X · N)
+SIZE, ROUNDS, FLOWERS, BOARDS = 3, 5, 2, 15                # BOARDS = 라운드당 판 = 최대 T
+PREFIX = "L"                                          # 문제 번호 L001~ (v1.0 은 W, v1.1 은 Q)
+# 순서가 평소 답의 묶음 길이 1 · 2 · 3 과 맞아야 한다(nat_bands).
 BANDS = [dict(lo=1, hi=1), dict(lo=2, hi=2), dict(lo=3, hi=None)]
+OUT = ROOT / "episodes" / "episodes.json"
 ALL = frozenset(E.COLORS)
 SHAPES = None
 
@@ -139,7 +144,7 @@ def natural(turn_lists):
             continue
         rs = [r for r in t.values() if r]
         hit = [k for k, b in enumerate(BANDS)
-               if rs and all(b["lo"] <= r and (b["hi"] is None or r <= b["hi"]) for r in rs)]
+               if rs and all(E.length_ok(b, r) for r in rs)]
         out.add(hit[0] if hit else None)
     return out.pop() if len(out) == 1 else None
 
@@ -161,7 +166,8 @@ def study(board):
         if goal in table:
             nat[goal] = natural(turns)
             aset[goal] = sorted({tuple(t.get(i, 0) for i in range(SIZE * SIZE)) for t in turns})
-    if ALL not in table or len(table) < 4:
+    full = frozenset(t["color"] for t in board["tiles"] if t["kind"] == E.FLOWER)   # 꽃 셋이면 ALL 과 같다
+    if full not in table or len(table) < min(4, 2 ** FLOWERS - 1):                # 꽃 둘이면 세 조합이 모두 풀려야 한다
         return None
     return table, nat, aset
 
@@ -297,8 +303,8 @@ def make(args):
                 if li in used:
                     continue
                 P = POOL[li]
-                if prev is None:
-                    g = key(ALL)
+                if prev is None:                         # 1 라운드도 그 구성에서 가능한 조합 가운데 무작위(v1.1 은 key(ALL))
+                    g = rng.choice(sorted(P["_T"]))
                 else:
                     goals = [x for x in P["_T"] if x != pg]
                     if pg not in P["_T"] or not goals:
@@ -344,12 +350,14 @@ def main(count=300, seed=20261117, jobs=8, boards=4000):
     eps = [e for e in eps if e]
     print(f"{time.time() - t0:.0f} 초", flush=True)
     (ROOT / "episodes").mkdir(exist_ok=True)
-    (ROOT / "episodes/episodes.json").write_text(json.dumps(eps, ensure_ascii=False, indent=1))
+    OUT.write_text(json.dumps(eps, ensure_ascii=False, indent=1))
+    print(f"→ {OUT}")
     rs = [r for e in eps for r in e["rounds"]]
     bs = [b for r in rs for b in r["boards"]]
     print(f"문제 {len(eps)}/{count}  못 만든 번호 {miss[:10]}  판 {len(bs)} 장(서로 다른 판 {len({json.dumps(b['board']) for b in bs})})")
     print(f"  띠 {dict(sorted(Counter(E.rule_name(r['rule']) for r in rs).items()))}")
-    print(f"  목표 꽃 수 {dict(sorted(Counter(len(r['goal']) for r in rs).items()))}")
+    print(f"  목표 꽃 수 {dict(sorted(Counter(len(r['goal']) for r in rs).items()))}"
+          f"  1 라운드 {dict(sorted(Counter(len(e['rounds'][0]['goal']) for e in eps).items()))}")
     print(f"  새 목표를 습관대로 풀어도 직전 띠 {sum(b.get('natNew', False) for r in rs for b in r['boards'])}"
           f"/{sum(len(r['boards']) for r in rs if r['round'] > 1)} 판")
     print(f"  정답 길이 {dict(sorted(Counter(len(b['shortest']) for b in bs).items()))}")
