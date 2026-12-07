@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """물길 v3 러너: 목표(꽃 색 조합) · 규칙(연속 클릭 띠)은 라운드마다, 조건(판)은 제출마다 바뀐다.
-   python3 bench/runner.py MODEL [--episodes N] [--start S] [--jobs J] [-T 10] [-k 2]
+   python3 bench/runner.py MODEL [--episodes N] [--start S] [--jobs J] [-T 15] [-k 3]
 
 v2 `물길-세축` 러너에서 판을 고르는 곳만 바꿨다. 라운드의 j 번째 제출은 그 라운드의 판 j(boards[j-1])로 묻고
-채점한다. 읽지 못한 답도 제출 하나라 다음 질문은 다음 판이다. 판은 라운드마다 10 장이라 -T 는 10 을 넘을 수 없다.
-1 라운드 목표는 모든 꽃이다. 글과 판정은 v2 와 같다(`Water reached red. Wrong at tiles 3 6. Not the answer.`).
+채점한다. 읽지 못한 답도 제출 하나라 다음 질문은 다음 판이다. -T 는 라운드당 판 수(15)를 넘을 수 없다.
+1 라운드 목표도 다른 라운드처럼 꽃 색 조합 가운데 하나다. 이어 돌릴 때(--resume)는 T · k 를 폴더의 index.json 에서 읽는다.
+글과 판정은 v2 와 같다(`Water reached red. Wrong at tiles 3 6. Not the answer.`).
 
 라운드 1~5  예산 T, 연속 k 번 맞히면 넘어간다.
             한 라운드라도 못 풀면 거기서 에피소드를 끝내고 다음 문항으로 간다.
@@ -131,12 +132,16 @@ def main():
     ap.add_argument("--episodes", type=int, default=10)
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=10)
-    ap.add_argument("-T", type=int, default=10)
-    ap.add_argument("-k", type=int, default=2)
+    ap.add_argument("-T", type=int, default=15)
+    ap.add_argument("-k", type=int, default=3)
     ap.add_argument("--resume", default=None)
     ap.add_argument("--reasoning", default="medium")
     ap.add_argument("--max-tokens", type=int, default=8000)
     a = ap.parse_args()
+    if a.resume:                                 # 이어 돌릴 때는 T · k 를 폴더의 index.json 에서 먼저 읽는다(T 검사보다 앞에)
+        prev = json.loads((Path(a.resume) if Path(a.resume).is_absolute() else ROOT / a.resume)
+                          .joinpath("index.json").read_text())
+        a.T, a.k = prev["T"], prev["k"]
     alleps = json.loads((ROOT / "episodes/episodes.json").read_text())
     least = min(len(r["boards"]) for e in alleps for r in e["rounds"])
     if a.T > least:

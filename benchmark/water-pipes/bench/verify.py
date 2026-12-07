@@ -9,12 +9,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import engine as E                                    # noqa: E402
-from generate import BOARDS, ROUNDS                   # noqa: E402
+from generate import BANDS, BOARDS, OUT, ROUNDS       # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-eps = json.loads((ROOT / "episodes/episodes.json").read_text())
+eps = json.loads(OUT.read_text())
+print(OUT.name)
 ALL = frozenset(E.COLORS)
-BANDS = (dict(lo=1, hi=1), dict(lo=2, hi=2), dict(lo=3, hi=None))
 bad, chk = [], Counter()
 n_boards = n_sw = 0
 
@@ -75,7 +75,8 @@ for e in eps:
         ok("라운드마다 새 구성", lay != last_lay, "직전 라운드와 판 구성이 같음")
         last_lay = lay
         if not i:
-            ok("1R 목표는 모든 꽃", goal == ALL, "1 라운드 목표가 모든 꽃이 아님")
+            ok("1R 목표는 꽃 색 조합", goal and goal <= ALL and goal in E.assignments(r["boards"][0]["board"]),
+               "1 라운드 목표가 꽃 색 조합이 아니거나 이 구성에서 불가능")
         else:
             ok("띠 변경", rule != p["rule"], "띠가 직전과 같음")
             ok("목표 변경", goal != frozenset(p["goal"]), "목표가 직전과 같음")

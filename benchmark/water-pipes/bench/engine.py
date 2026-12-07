@@ -15,9 +15,11 @@
 한 회전 배치는 꽃 색의 정확히 한 부분집합만 적시므로, 목표가 다르면 풀이 집합이
 서로소다: 목표 쪽 보장은 공짜로 따라온다.
 
-규칙은 서로소인 세 띠(1 · 2-3 · 4+)다. 한 띠에서 합법인 순서는 다른 두 띠를
-반드시 어긴다.
+규칙은 서로소인 세 띠다. 한 띠에서 합법인 순서는 다른 두 띠를 반드시 어긴다.
+띠는 묶음 길이의 범위 lo..hi(hi 가 None 이면 위 없음)이고, skip 에 적은 길이는 그 범위 안이어도 안 된다.
+지금 띠는 1 · 2 · 3+ 이다(2 는 180° 씩만 돌아 90° · 270° 를 못 만든다).
 """
+import itertools
 from collections import deque
 from functools import lru_cache
 
@@ -73,33 +75,58 @@ def goal_name(goal):
     return "+".join(c for c in COLORS if c in goal) or "none"
 
 
+CAP = 40                                              # 묶음 길이를 따질 때 볼 위 끝(위 없는 띠도 이 안에서 센다)
+
+
+def length_ok(rule, n):
+    """묶음 길이 n 이 이 띠 안인가."""
+    hi = rule.get("hi")
+    return rule["lo"] <= n and (hi is None or n <= hi) and n not in rule.get("skip", ())
+
+
+def lengths(rule, cap=CAP):
+    """이 띠가 허용하는 묶음 길이(cap 까지)."""
+    return tuple(n for n in range(1, cap + 1) if length_ok(rule, n))
+
+
 def rule_name(rule):
-    lo, hi = rule["lo"], rule.get("hi")
-    return str(lo) if hi == lo else f"{lo}+" if hi is None else f"{lo}-{hi}"
+    """'1' · '2' · '3+' · '2,4+' 처럼 허용 길이를 줄여 적는다."""
+    ok = lengths(rule)
+    parts, i = [], 0
+    while i < len(ok):
+        j = i
+        while j + 1 < len(ok) and ok[j + 1] == ok[j] + 1:
+            j += 1
+        if ok[j] == CAP and rule.get("hi") is None:
+            parts.append(f"{ok[i]}+")
+        elif j == i:
+            parts.append(str(ok[i]))
+        else:
+            parts.append(f"{ok[i]}-{ok[j]}")
+        i = j + 1
+    return ",".join(parts)
 
 
 def rules_disjoint(a, b):
     """두 띠가 겹치지 않으면, 한쪽에서 합법인 순서는 다른 쪽을 반드시 어긴다."""
-    hi_a = a.get("hi") or 10 ** 9
-    hi_b = b.get("hi") or 10 ** 9
-    return a["lo"] > hi_b or b["lo"] > hi_a
+    return not set(lengths(a)) & set(lengths(b))
 
 
 def violations(board, clicks, rule):
     """돌릴 수 없는 칸을 눌렀거나 연속 클릭 제약을 어긴 곳."""
-    lo, hi = rule["lo"], rule.get("hi")
+    lo, hi, skip = rule["lo"], rule.get("hi"), rule.get("skip", ())
     fixed, bad = [], []
     last, streak = -1, 0
     for i in clicks:
         if board["tiles"][i]["kind"] != PIPE:
             fixed.append(i); continue
-        if last != -1 and i != last and streak < lo:
+        if last != -1 and i != last and (streak < lo or streak in skip):
             bad.append(last)
         streak = streak + 1 if i == last else 1
         if hi is not None and streak > hi:
             bad.append(i)
         last = i
-    if last != -1 and streak < lo:
+    if last != -1 and (streak < lo or streak in skip):
         bad.append(last)
     return fixed, bad
 
@@ -200,22 +227,24 @@ def assignments(board):
 
 
 @lru_cache(maxsize=None)
-def _runs_raw(turns, lo, hi):
-    """회전 t 번이 필요한 타일의 묶음 길이들. 합이 t (mod 4) 이고 각 묶음이 띠 안이다."""
-    if turns % 4 == 0:
+def _runs_raw(turns, ok, positive=False):
+    """회전 t 번이 필요한 타일의 묶음 길이들. 합이 t (mod 4) 이고 각 묶음이 허용 길이 ok 안이다.
+    묶음 수가 가장 적은 것, 그 가운데 합이 가장 작은 것. positive 면 t = 0 이어도 한 바퀴 이상 돈다(채움용)."""
+    if turns % 4 == 0 and not positive:
         return ()
-    for j in range(1, 40):
-        top = j * hi if hi is not None else j * lo + 4 * j + 3
-        for total in range(j * lo, top + 1):
-            if total % 4 != turns % 4:
-                continue
-            q, r = divmod(total, j)
-            return tuple([q + 1] * r + [q] * (j - r))
+    small = [n for n in ok if n <= 12]
+    for j in range(1, 13):
+        best = None
+        for parts in itertools.combinations_with_replacement(small, j):
+            if sum(parts) % 4 == turns % 4 and (best is None or sum(parts) < sum(best)):
+                best = parts
+        if best is not None:
+            return tuple(sorted(best, reverse=True))
     return None
 
 
 def runs_for(turns, rule):
-    out = _runs_raw(turns % 4, rule["lo"], rule.get("hi"))
+    out = _runs_raw(turns % 4, lengths(rule))
     return None if out is None else list(out)
 
 
@@ -243,7 +272,7 @@ def sequence_for(board, turns, rule):
     seq = arrange(plans)
     if seq is not None:
         return seq
-    filler = runs_for(0, rule) or _runs_raw(4, rule["lo"], rule.get("hi"))
+    filler = _runs_raw(0, lengths(rule), True)
     if filler is None:
         return None
     for i in sorted(turns):
