@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 N = int(args[0]) if args else 10
 SEED = int(args[1]) if len(args) > 1 else 1117
-T, K = 10, 2                                          # runner 기본값과 같다
+T, K = 10, 3                                          # runner 기본값과 같다
 RUNS = ["20261117_101045", "20261117_111159"]         # GPT-6.1 Sol Y001~Y100
 
 

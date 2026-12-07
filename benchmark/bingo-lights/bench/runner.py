@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """3×3 빙고 전구 v3 러너: 목표는 어느 줄, 규칙은 금지 전구(누르는 도중 켜면 안 되는 전구), 조건(배선표)은 제출마다 바뀐다.
    python3 bench/runner.py MODEL [--episodes N] [--start S] [--jobs J] [--feedback lights|count|rows|inrows|graded] [--coarse 2]
-                                [-T 10] [-k 2]
+                                [-T 10] [-k 3]
 
 v2 `전구-빙고-옛답몫-버튼6` 러너에서 판을 고르는 곳만 바꿨다. 라운드의 j 번째 제출은 그 라운드의 판 j(boards[j-1])로 묻고
 채점한다. 읽지 못한 답도 제출 하나라 다음 질문은 다음 판이다. 판은 라운드마다 10 장이라 -T 는 10 을 넘을 수 없다.
@@ -151,7 +151,7 @@ def main():
     ap.add_argument("--feedback", choices=P.FEEDBACK, default="lights")
     ap.add_argument("--coarse", type=int, default=2)        # --feedback graded 에서 라운드마다 줄 위치로 알릴 제출 수
     ap.add_argument("-T", type=int, default=10)
-    ap.add_argument("-k", type=int, default=2)
+    ap.add_argument("-k", type=int, default=3)
     ap.add_argument("--resume", default=None)
     ap.add_argument("--reasoning", default="medium")
     ap.add_argument("--max-tokens", type=int, default=8000)
