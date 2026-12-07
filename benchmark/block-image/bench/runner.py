@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""블록 투사도 러너.   python3 bench/runner.py MODEL [--episodes N] [--start S] [--jobs J] [-T 10] [-k 2] [--feedback cells|count] [--resume 폴더]
+"""블록 투사도 러너.   python3 bench/runner.py MODEL [--episodes N] [--start S] [--jobs J] [-T 10] [-k 3] [--feedback cells|count] [--resume 폴더]
 
 피드백: cells(기본) = 낸 격자를 돌려주고 틀린 칸에 * · count = 틀린 칸 수만('3 cells are wrong. Not the answer.').
 
@@ -150,7 +150,7 @@ def main():
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("-T", type=int, default=10)
-    ap.add_argument("-k", type=int, default=2)
+    ap.add_argument("-k", type=int, default=3)
     ap.add_argument("--resume", default=None)
     ap.add_argument("--feedback", choices=["cells", "count"], default="cells")
     ap.add_argument("--prev", action="store_true",
